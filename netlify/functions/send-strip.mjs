@@ -1,6 +1,6 @@
 // Emails a finished photo strip to a guest and saves their email with the photo.
 // Settings (Netlify > Site configuration > Environment variables):
-//   BOOTH_KEY   any phrase you choose; type the same phrase once on the iPad (Gallery > Email setup)
+//   BOOTH_KEY   any phrase you choose; staff type it in Settings to download the guest email list
 //   Outlook / Microsoft 365 (recommended): MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET
 //   or Gmail / Brevo / other SMTP: SENDER (the From address), SMTP_PASS, plus optional
 //               SMTP_USER (login, if different from SENDER), SMTP_HOST (default smtp.gmail.com), SMTP_PORT (default 465)
@@ -40,15 +40,24 @@ async function sendViaGraph({ sender, to, subject, html, img }) {
 }
 
 export default async (req) => {
-  const ready = Boolean((useGraph() || env("SMTP_PASS")) && env("BOOTH_KEY"));
+  const ready = Boolean(useGraph() || env("SMTP_PASS"));
   if (req.method === "GET") return json({ ok: true, email: ready });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!ready) return json({ error: "Email is not set up on the site yet." }, 503);
-  if (req.headers.get("x-booth-key") !== env("BOOTH_KEY")) return json({ error: "The booth key on this iPad does not match." }, 401);
+  // Only the booth's own page may send, and only so many per hour and per day (keeps the mailbox from being misused).
+  const origin = req.headers.get("origin");
+  if (origin && origin !== new URL(req.url).origin) return json({ error: "Not allowed." }, 403);
+  const limits = getStore("limits"), now = new Date();
+  const ip = req.headers.get("x-nf-client-connection-ip") || req.headers.get("x-forwarded-for") || "unknown";
+  const hourKey = `ip-${ip.replace(/[^0-9a-fA-F.:]/g, "")}-${now.toISOString().slice(0, 13)}`, dayKey = `day-${now.toISOString().slice(0, 10)}`;
+  const [perHour, perDay] = await Promise.all([limits.get(hourKey, { type: "json" }), limits.get(dayKey, { type: "json" })]);
+  if ((perHour || 0) >= Number(env("MAX_PER_HOUR", "150"))) return json({ error: "Lots of photos right now! Please wait a few minutes and try again." }, 429);
+  if ((perDay || 0) >= Number(env("MAX_PER_DAY", "450"))) return json({ error: "We've reached today's email limit. Please save the photo to this iPad instead." }, 429);
 
   let body;
   try { body = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
   if (body.test) return json({ ok: true });
+  await Promise.all([limits.setJSON(hourKey, (perHour || 0) + 1), limits.setJSON(dayKey, (perDay || 0) + 1)]);
 
   const email = String(body.email || "").trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 200) return json({ error: "That email address doesn't look right." }, 400);

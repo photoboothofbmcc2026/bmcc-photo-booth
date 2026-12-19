@@ -183,8 +183,8 @@ display:none;padding:calc(20px + env(safe-area-inset-top)) 24px calc(20px + env(
     <button class="ghost" id="galClose">Close</button>
   </div>
   <div class="setup" id="setup" hidden>
-    <b>Email setup</b>
-    <input type="password" id="keyInput" placeholder="Booth key" autocomplete="off" aria-label="Booth key">
+    <b>Email list</b>
+    <input type="password" id="keyInput" placeholder="Staff key" autocomplete="off" aria-label="Staff key">
     <button class="ghost" id="keySave">Save key</button>
     <button class="ghost" id="csvBtn">Download email list (.csv)</button>
     <span id="setupMsg" role="status"></span>
@@ -440,18 +440,22 @@ function refreshEmailUI(){}
 async function checkEmail(){
   if (window.claude || location.protocol !== 'https:') return;
   try { const r = await fetch(FN + 'send-strip'); const j = await r.json(); emailOn = !!j.email; $('setup').hidden = false;
-    $('setupMsg').textContent = !j.email ? 'Email is not set up on the site yet.' : boothKey ? 'Email is on.' : 'Enter the booth key to turn email on.'; } catch { emailOn = false; }
+    $('setupMsg').textContent = !j.email ? 'Email is not set up on the site yet.' : boothKey ? 'Email is on. Staff key saved.' : 'Email is on. Enter the staff key to download the email list.'; } catch { emailOn = false; }
   refreshEmailUI();
 }
 $('keySave').addEventListener('click', async () => {
   const k = $('keyInput').value.trim(); if (!k) return; $('setupMsg').textContent = 'Checking…';
-  try { const r = await fetch(FN + 'send-strip', {method: 'POST', headers: {'content-type': 'application/json', 'x-booth-key': k}, body: JSON.stringify({test: true})});
+  try { const r = await fetch(FN + 'guests', {headers: {'x-booth-key': k}});
+    if (!r.ok) { $('setupMsg').textContent = 'That key did not work.'; return; }
+    boothKey = k; try { localStorage.setItem('cabm-booth-key', k); } catch {} $('keyInput').value = ''; $('setupMsg').textContent = 'Staff key saved. You can download the email list.';
+  } catch { $('setupMsg').textContent = 'Could not reach the site. Check the Wi-Fi.'; }
+});
     const j = await r.json(); if (!r.ok) { $('setupMsg').textContent = j.error || 'That key did not work.'; return; }
     boothKey = k; try { localStorage.setItem('cabm-booth-key', k); } catch {} $('keyInput').value = ''; $('setupMsg').textContent = 'Email is on.'; refreshEmailUI();
   } catch { $('setupMsg').textContent = 'Could not reach the site. Check the Wi-Fi.'; }
 });
 $('csvBtn').addEventListener('click', async () => {
-  if (!boothKey){ $('setupMsg').textContent = 'Save the booth key first.'; return; } $('setupMsg').textContent = 'Getting the list…';
+  if (!boothKey){ $('setupMsg').textContent = 'Enter the staff key first.'; return; } $('setupMsg').textContent = 'Getting the list…';
   try { const r = await fetch(FN + 'guests', {headers: {'x-booth-key': boothKey}}); if (!r.ok) throw 0;
     await saveBlob(await r.blob(), 'Christmas at Boulder Mountain guest emails.csv', $('setupMsg')); } catch { $('setupMsg').textContent = 'Could not get the list.'; }
 });
@@ -462,11 +466,11 @@ $('mailForm').addEventListener('submit', async e => {
   e.preventDefault(); const email = $('mailInput').value.trim();
   if (!EMAIL_RE.test(email)){ $('mailStatus').textContent = 'Please check the email address.'; return; }
   if (!current) return;
-  if (!(emailOn && boothKey)){ $('mailStatus').textContent = emailOn ? 'Staff: enter the booth key in the gallery to turn email on.' : 'Email sends once the booth is running on the Netlify site.'; return; }
+  if (!emailOn){ $('mailStatus').textContent = 'Email sends once the booth is running on the Netlify site.'; return; }
   $('mailSend').disabled = true; $('mailStatus').textContent = 'Sending…';
   try {
     const image = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(current.blob); });
-    const r = await fetch(FN + 'send-strip', {method: 'POST', headers: {'content-type': 'application/json', 'x-booth-key': boothKey},
+    const r = await fetch(FN + 'send-strip', {method: 'POST', headers: {'content-type': 'application/json'},
       body: JSON.stringify({email, updates: $('mailUpdates').checked, image})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'Sending failed.');
