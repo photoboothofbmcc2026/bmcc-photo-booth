@@ -450,10 +450,6 @@ $('keySave').addEventListener('click', async () => {
     boothKey = k; try { localStorage.setItem('cabm-booth-key', k); } catch {} $('keyInput').value = ''; $('setupMsg').textContent = 'Staff key saved. You can download the email list.';
   } catch { $('setupMsg').textContent = 'Could not reach the site. Check the Wi-Fi.'; }
 });
-    const j = await r.json(); if (!r.ok) { $('setupMsg').textContent = j.error || 'That key did not work.'; return; }
-    boothKey = k; try { localStorage.setItem('cabm-booth-key', k); } catch {} $('keyInput').value = ''; $('setupMsg').textContent = 'Email is on.'; refreshEmailUI();
-  } catch { $('setupMsg').textContent = 'Could not reach the site. Check the Wi-Fi.'; }
-});
 $('csvBtn').addEventListener('click', async () => {
   if (!boothKey){ $('setupMsg').textContent = 'Enter the staff key first.'; return; } $('setupMsg').textContent = 'Getting the list…';
   try { const r = await fetch(FN + 'guests', {headers: {'x-booth-key': boothKey}}); if (!r.ok) throw 0;
