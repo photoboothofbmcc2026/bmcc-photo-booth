@@ -476,13 +476,12 @@ $('mailForm').addEventListener('submit', async e => {
 });
 
 /* ---------- full screen ---------- */
-// From the Home Screen icon the booth already opens without browser bars. In Safari, the first tap asks for full screen
-// (browsers only allow it after a tap). iPhone Safari doesn't support this for pages, so use the Home Screen icon there.
+// The first tap asks for true full screen (like a video), which also hides the clock and battery line where the iPad allows it.
+// Browsers only allow this after a tap. iPhone Safari doesn't support it for pages; there the Home Screen icon hides the browser bars.
 {
-  const installed = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
   const isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
-  if (!installed && !window.claude && req) addEventListener('pointerdown', () => {
+  if (!window.claude && req) addEventListener('pointerdown', () => {
     if (isFull()) return; try { const r = req.call(el); if (r && r.catch) r.catch(() => {}); } catch {}
   }, {capture: true});
 }
