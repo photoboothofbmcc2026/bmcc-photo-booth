@@ -6,7 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#2a0609">
+<meta name="theme-color" content="#140306">
+<meta name="apple-mobile-web-app-title" content="BMCC Booth">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Christmas at Boulder Mountain photo booth</title>
 <meta name="claude:search" content="A touch-friendly photo booth for an iPad. Guests tap one big button, smile through a 3-2-1 countdown for four photos, and get a printed-style photo strip with gold frames on a dark red, snowy background. Strips can be saved or shared and are kept in a gallery for the event.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -471,6 +474,18 @@ $('mailForm').addEventListener('submit', async e => {
     $('mailInput').value = ''; setTimeout(() => { $('mailSend').disabled = false; }, 2500);
   } catch (err) { $('mailStatus').textContent = (err && err.message) || 'Could not send. Check the Wi-Fi and try again.'; $('mailSend').disabled = false; }
 });
+
+/* ---------- full screen ---------- */
+// From the Home Screen icon the booth already opens without browser bars. In Safari, the first tap asks for full screen
+// (browsers only allow it after a tap). iPhone Safari doesn't support this for pages, so use the Home Screen icon there.
+{
+  const installed = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  const isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (!installed && !window.claude && req) addEventListener('pointerdown', () => {
+    if (isFull()) return; try { const r = req.call(el); if (r && r.catch) r.catch(() => {}); } catch {}
+  }, {capture: true});
+}
 
 /* ---------- boot ---------- */
 (async () => {
