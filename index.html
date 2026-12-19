@@ -465,7 +465,7 @@ $('mailForm').addEventListener('submit', async e => {
       body: JSON.stringify({email, updates: $('mailUpdates').checked, image})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'Sending failed.');
-    $('mailStatus').textContent = 'Sent! Check your inbox in a minute.'; $('mailInput').blur();
+    $('mailStatus').textContent = 'Sent! If you don\'t see it in a minute, check your spam folder.'; $('mailInput').blur();
     $('mailInput').value = ''; setTimeout(() => { $('mailSend').disabled = false; }, 2500);
   } catch (err) { $('mailStatus').textContent = (err && err.message) || 'Could not send. Check the Wi-Fi and try again.'; $('mailSend').disabled = false; }
 });

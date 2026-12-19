@@ -30,7 +30,7 @@ async function sendViaGraph({ sender, to, subject, html, img }) {
       subject, body: { contentType: "HTML", content: html },
       toRecipients: [{ emailAddress: { address: to } }], replyTo: [{ emailAddress: { address: env("REPLY_TO", sender) } }],
       attachments: [{ "@odata.type": "#microsoft.graph.fileAttachment", name: "Christmas at Boulder Mountain.jpg",
-        contentType: "image/jpeg", contentBytes: img.toString("base64"), isInline: true, contentId: "strip" }],
+        contentType: "image/jpeg", contentBytes: img.toString("base64") }],
     } }),
   });
   if (r.status !== 202) { const e = await r.json().catch(() => ({})); throw new Error("Outlook send failed: " + (e.error?.message || r.status)); }
@@ -60,15 +60,12 @@ export default async (req) => {
   await getStore("guests").setJSON(id, { id, email, at, photoUrl, updates: Boolean(body.updates), sent: false });
 
   const user = env("SENDER", env("SMTP_USER", "shill@bouldermountaincc.com"));
-  const replyTo = env("REPLY_TO", "shill@bouldermountaincc.com");
+  const replyTo = env("REPLY_TO", user);
   const subject = "Christmas Photos from BMCC";
-  const html = `<div style="font-family:Arial,sans-serif;background:#2a0609;padding:32px;text-align:center;color:#f7eedc">
-        <p style="margin:0;color:#efcf86;letter-spacing:4px;font-size:13px">CHRISTMAS AT BOULDER MOUNTAIN</p>
-        <h1 style="font-weight:normal;margin:12px 0 20px;font-size:26px">Merry Christmas!</h1>
-        <img src="cid:strip" alt="Your Christmas photo" style="width:100%;max-width:440px;border:2px solid #c9a24f">
-        <p style="margin:22px 0 6px">Your photo is attached.</p>
-        <p style="margin:0"><a href="${photoUrl}" style="color:#efcf86">Open your photo</a></p>
-        <p style="margin:24px 0 0;font-size:14px;color:#d8c9ad">We're so glad you were with us.</p></div>`;
+  const html = `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#222">
+<p>Merry Christmas from Boulder Mountain!</p>
+<p>Your photo from tonight is attached. We're so glad you were with us.</p>
+<p>Boulder Mountain</p></div>`;
   try {
     if (useGraph()) await sendViaGraph({ sender: user, to: email, subject, html, img });
     else {
@@ -78,8 +75,8 @@ export default async (req) => {
       });
       await tx.sendMail({
         from: { name: env("FROM_NAME", "Boulder Mountain"), address: user }, to: email, replyTo, subject, html,
-        text: `Merry Christmas from Boulder Mountain!\n\nYour photo is attached. You can also open it here:\n${photoUrl}\n\nWe're so glad you were with us.`,
-        attachments: [{ filename: "Christmas at Boulder Mountain.jpg", content: img, contentType: "image/jpeg", cid: "strip" }],
+        text: "Merry Christmas from Boulder Mountain!\n\nYour photo from tonight is attached. We're so glad you were with us.\n\nBoulder Mountain",
+        attachments: [{ filename: "Christmas at Boulder Mountain.jpg", content: img, contentType: "image/jpeg" }],
       });
     }
   } catch (e) {
