@@ -39,6 +39,7 @@ header .icon{height:30px}
 header h1{margin:0;font-weight:500;font-size:clamp(22px,3vw,32px);line-height:1.1;display:flex;align-items:baseline;gap:.45em;flex-wrap:wrap;justify-content:center}
 header h1 b{font-family:Montserrat,sans-serif;font-weight:600;font-size:.78em;letter-spacing:.2em}
 header h1 i{font-family:Lora,serif;font-weight:500;color:var(--gold)}
+@media (max-width:760px){header{padding:14px 64px 2px;gap:10px}header .icon{height:22px;width:59px!important}header h1{font-size:19px;gap:.3em}header h1 b{letter-spacing:.12em}#galBtn{right:10px!important;top:10px!important;width:44px!important;height:44px!important}main{padding:10px 16px 18px}.big{min-height:72px;font-size:23px}.lay,.sty{font-size:14px;padding-right:12px}}
 #galBtn{position:absolute;right:20px;top:18px;width:52px;height:52px;border-radius:50%;border:1.5px solid rgba(239,207,134,.5);display:grid;place-items:center;opacity:.75}
 #galBtn svg{width:24px;height:24px}
 #galCount{position:absolute;top:-4px;right:-4px;background:var(--gold);color:#2a0609;font-size:12px;font-weight:600;border-radius:10px;padding:1px 7px}
@@ -54,7 +55,8 @@ header h1 i{font-family:Lora,serif;font-weight:500;color:var(--gold)}
 
 <style>
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;padding:14px 28px 24px;align-items:center;min-height:0}
-@media (orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:20px}}
+@media (orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;gap:26px;overflow-y:auto}
+.stage{height:auto!important;container-type:inline-size!important}.frame{width:100%!important}}
 .stage{position:relative;height:100%;width:100%;display:grid;place-items:center;min-height:0;container-type:size}
 .frame{position:relative;width:100%;max-height:100%;aspect-ratio:3/2;padding:14px;background:#12040a;border:3px solid transparent;
 border-image:linear-gradient(120deg,#8c6b30,#e6c780,#b38a42,#eed18f) 1;box-shadow:0 18px 50px rgba(0,0,0,.55)}
@@ -90,12 +92,12 @@ padding:6px 18px;border-radius:30px;font-size:16px;letter-spacing:.06em;display:
   </section>
 
 <style>
-.side{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(300px,30vw)}
-@media (orientation:portrait){.side{width:100%;flex-direction:row;justify-content:center;flex-wrap:wrap;gap:22px}}
+.side{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(360px,32vw)}
+.lay,.sty{white-space:nowrap}
+@media (orientation:portrait){.side{width:100%;flex-direction:column;gap:16px}.side .big{width:min(100%,460px)}}
 .slots{display:grid;gap:8px;padding:12px;background:var(--panel);border:1.5px solid rgba(239,207,134,.6);width:150px}
-.slots.one{width:220px}
-@media (orientation:portrait){.slots.one{grid-template-columns:200px}}
-@media (orientation:portrait){.slots{grid-template-columns:repeat(4,90px);width:auto}}
+.slots.one{display:none}
+@media (orientation:portrait){.slots{grid-template-columns:repeat(4,70px);width:auto;padding:8px;gap:6px}}
 .slot{aspect-ratio:3/2;background:rgba(255,255,255,.05);border:1px solid rgba(239,207,134,.35);background-size:cover;background-position:center;
 display:grid;place-items:center;font-size:13px;color:rgba(247,238,220,.5)}
 .slot.on{border-color:var(--gold)}
@@ -135,7 +137,7 @@ font-size:26px;letter-spacing:.02em;box-shadow:0 10px 30px rgba(0,0,0,.45),inset
 display:none;padding:calc(20px + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom))}
 .sheet.open{display:flex}
 #review{align-items:center;justify-content:center;gap:40px}
-@media (orientation:portrait){#review{flex-direction:column;gap:22px}}
+@media (orientation:portrait){#review{flex-direction:column;gap:22px;justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch}#review img{flex:none}}
 #review img{height:100%;max-height:calc(100vh - 60px);max-width:52vw;object-fit:contain;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 @media (orientation:portrait){#review img{height:auto;max-height:68vh;max-width:90vw}}
 .rv{display:flex;flex-direction:column;align-items:center;gap:16px;width:min(520px,100%);text-align:center}

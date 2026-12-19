@@ -9,7 +9,7 @@
 import { getStore } from "@netlify/blobs";
 import nodemailer from "nodemailer";
 import { buildEmail } from "../lib/email.mjs";
-import { ICON_PNG_B64 } from "../lib/email-icon.mjs";
+import { HEADER_PNG_B64 } from "../lib/email-header.mjs";
 
 const env = (k, d = "") => process.env[k] || d;
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json" } });
@@ -33,7 +33,7 @@ async function sendViaGraph({ sender, to, subject, html, img }) {
       subject, body: { contentType: "HTML", content: html },
       toRecipients: [{ emailAddress: { address: to } }], replyTo: [{ emailAddress: { address: env("REPLY_TO", sender) } }],
       attachments: [inline("Christmas at Boulder Mountain.jpg", "image/jpeg", img.toString("base64"), "bm-photo"),
-        inline("boulder-mountain.png", "image/png", ICON_PNG_B64, "bm-icon")],
+        inline("christmas-at-boulder-mountain.png", "image/png", HEADER_PNG_B64, "bm-header")],
     } }),
   });
   if (r.status !== 202) { const e = await r.json().catch(() => ({})); throw new Error("Outlook send failed: " + (e.error?.message || r.status)); }
@@ -77,7 +77,7 @@ export default async (req) => {
         headers: { "List-Unsubscribe": `<mailto:${user}?subject=unsubscribe>` },
         attachments: [
           { filename: "Christmas at Boulder Mountain.jpg", content: img, contentType: "image/jpeg", cid: "bm-photo" },
-          { filename: "boulder-mountain.png", content: Buffer.from(ICON_PNG_B64, "base64"), contentType: "image/png", cid: "bm-icon", contentDisposition: "inline" },
+          { filename: "christmas-at-boulder-mountain.png", content: Buffer.from(HEADER_PNG_B64, "base64"), contentType: "image/png", cid: "bm-header", contentDisposition: "inline" },
         ],
       });
     }
