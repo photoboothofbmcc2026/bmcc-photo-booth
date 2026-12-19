@@ -61,13 +61,13 @@ export default async (req) => {
 
   const user = env("SENDER", env("SMTP_USER", "shill@bouldermountaincc.com"));
   const replyTo = env("REPLY_TO", "shill@bouldermountaincc.com");
-  const subject = "Your photo strip from Christmas at Boulder Mountain";
+  const subject = "Christmas Photos from BMCC";
   const html = `<div style="font-family:Arial,sans-serif;background:#2a0609;padding:32px;text-align:center;color:#f7eedc">
         <p style="margin:0;color:#efcf86;letter-spacing:4px;font-size:13px">CHRISTMAS AT BOULDER MOUNTAIN</p>
         <h1 style="font-weight:normal;margin:12px 0 20px;font-size:26px">Merry Christmas!</h1>
-        <img src="cid:strip" alt="Your photo strip" style="width:260px;max-width:80%;border:2px solid #c9a24f">
-        <p style="margin:22px 0 6px">Your photo strip is attached.</p>
-        <p style="margin:0"><a href="${photoUrl}" style="color:#efcf86">Open your photo strip</a></p>
+        <img src="cid:strip" alt="Your Christmas photo" style="width:100%;max-width:440px;border:2px solid #c9a24f">
+        <p style="margin:22px 0 6px">Your photo is attached.</p>
+        <p style="margin:0"><a href="${photoUrl}" style="color:#efcf86">Open your photo</a></p>
         <p style="margin:24px 0 0;font-size:14px;color:#d8c9ad">We're so glad you were with us.</p></div>`;
   try {
     if (useGraph()) await sendViaGraph({ sender: user, to: email, subject, html, img });
@@ -78,7 +78,7 @@ export default async (req) => {
       });
       await tx.sendMail({
         from: { name: env("FROM_NAME", "Boulder Mountain"), address: user }, to: email, replyTo, subject, html,
-        text: `Merry Christmas from Boulder Mountain!\n\nYour photo strip is attached. You can also open it here:\n${photoUrl}\n\nWe're so glad you were with us.`,
+        text: `Merry Christmas from Boulder Mountain!\n\nYour photo is attached. You can also open it here:\n${photoUrl}\n\nWe're so glad you were with us.`,
         attachments: [{ filename: "Christmas at Boulder Mountain.jpg", content: img, contentType: "image/jpeg", cid: "strip" }],
       });
     }
