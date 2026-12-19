@@ -59,3 +59,4 @@ On the iPad: grid button > **Download email list (.csv)**. It opens in Excel, Nu
 **Brevo (free, 300 emails a day, shows shill@bouldermountaincc.com as the sender).** Make a free Brevo account, add shill@bouldermountaincc.com as a sender and click the confirmation link Brevo emails to it, then create an SMTP key. In Netlify set `SMTP_HOST` = `smtp-relay.brevo.com`, `SMTP_PORT` = `587`, `SMTP_USER` = your Brevo login email, `SMTP_PASS` = the SMTP key, and `SENDER` = `shill@bouldermountaincc.com`. Without access to the church domain's settings, these emails are more likely to land in spam, so test first.
 
 **Outlook through Microsoft 365 (needs an admin).** If you get admin access later, register an app at entra.microsoft.com with the Microsoft Graph application permission Mail.Send (with admin consent), and set `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` and `SENDER` in Netlify. The booth uses that automatically when those settings are present.
+
