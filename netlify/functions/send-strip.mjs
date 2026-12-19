@@ -8,6 +8,8 @@
 //   Secrets live only in Netlify's settings, never in this file.
 import { getStore } from "@netlify/blobs";
 import nodemailer from "nodemailer";
+import { buildEmail } from "../lib/email.mjs";
+import { ICON_PNG_B64 } from "../lib/email-icon.mjs";
 
 const env = (k, d = "") => process.env[k] || d;
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json" } });
@@ -17,6 +19,7 @@ const useGraph = () => Boolean(env("MS_TENANT_ID") && env("MS_CLIENT_ID") && env
 
 // Send through Microsoft Graph as the Outlook mailbox (app-only, client credentials).
 async function sendViaGraph({ sender, to, subject, html, img }) {
+  const inline = (name, type, b64, cid) => ({ "@odata.type": "#microsoft.graph.fileAttachment", name, contentType: type, contentBytes: b64, isInline: true, contentId: cid });
   const tok = await fetch(`https://login.microsoftonline.com/${env("MS_TENANT_ID")}/oauth2/v2.0/token`, {
     method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: env("MS_CLIENT_ID"), client_secret: env("MS_CLIENT_SECRET"),
@@ -29,8 +32,8 @@ async function sendViaGraph({ sender, to, subject, html, img }) {
     body: JSON.stringify({ saveToSentItems: true, message: {
       subject, body: { contentType: "HTML", content: html },
       toRecipients: [{ emailAddress: { address: to } }], replyTo: [{ emailAddress: { address: env("REPLY_TO", sender) } }],
-      attachments: [{ "@odata.type": "#microsoft.graph.fileAttachment", name: "Christmas at Boulder Mountain.jpg",
-        contentType: "image/jpeg", contentBytes: img.toString("base64") }],
+      attachments: [inline("Christmas at Boulder Mountain.jpg", "image/jpeg", img.toString("base64"), "bm-photo"),
+        inline("boulder-mountain.png", "image/png", ICON_PNG_B64, "bm-icon")],
     } }),
   });
   if (r.status !== 202) { const e = await r.json().catch(() => ({})); throw new Error("Outlook send failed: " + (e.error?.message || r.status)); }
@@ -61,11 +64,7 @@ export default async (req) => {
 
   const user = env("SENDER", env("SMTP_USER", "shill@bouldermountaincc.com"));
   const replyTo = env("REPLY_TO", user);
-  const subject = "Christmas Photos from BMCC";
-  const html = `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#222">
-<p>Merry Christmas from Boulder Mountain!</p>
-<p>Your photo from tonight is attached. We're so glad you were with us.</p>
-<p>Boulder Mountain</p></div>`;
+  const { subject, text, html } = buildEmail();
   try {
     if (useGraph()) await sendViaGraph({ sender: user, to: email, subject, html, img });
     else {
@@ -74,9 +73,12 @@ export default async (req) => {
         secure: Number(env("SMTP_PORT", "465")) === 465, auth: { user: env("SMTP_USER", user), pass: env("SMTP_PASS") },
       });
       await tx.sendMail({
-        from: { name: env("FROM_NAME", "Boulder Mountain"), address: user }, to: email, replyTo, subject, html,
-        text: "Merry Christmas from Boulder Mountain!\n\nYour photo from tonight is attached. We're so glad you were with us.\n\nBoulder Mountain",
-        attachments: [{ filename: "Christmas at Boulder Mountain.jpg", content: img, contentType: "image/jpeg" }],
+        from: { name: env("FROM_NAME", "Boulder Mountain"), address: user }, to: email, replyTo, subject, html, text,
+        headers: { "List-Unsubscribe": `<mailto:${user}?subject=unsubscribe>` },
+        attachments: [
+          { filename: "Christmas at Boulder Mountain.jpg", content: img, contentType: "image/jpeg", cid: "bm-photo" },
+          { filename: "boulder-mountain.png", content: Buffer.from(ICON_PNG_B64, "base64"), contentType: "image/png", cid: "bm-icon", contentDisposition: "inline" },
+        ],
       });
     }
   } catch (e) {
