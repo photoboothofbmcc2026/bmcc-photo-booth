@@ -9,6 +9,9 @@ export default async (req) => {
   const { blobs } = await store.list();
   const rows = (await Promise.all(blobs.map((b) => store.get(b.key, { type: "json" })))).filter(Boolean)
     .sort((a, b) => a.at.localeCompare(b.at));
+  if (new URL(req.url).searchParams.get("format") === "json")
+    return Response.json(rows.map((r) => ({ email: r.email, at: r.at, photoUrl: r.photoUrl, sent: !!r.sent, updates: !!r.updates })),
+      { headers: { "cache-control": "no-store" } });
   const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/Phoenix", dateStyle: "short", timeStyle: "short" });
   const csv = [["Email", "Date and time", "Photo link", "Wants updates", "Email sent"].map(cell).join(","),
     ...rows.map((r) => [r.email, fmt.format(new Date(r.at)), r.photoUrl, r.updates ? "Yes" : "No", r.sent ? "Yes" : "No"].map(cell).join(","))].join("\r\n");

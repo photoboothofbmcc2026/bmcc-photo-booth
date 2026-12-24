@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Guest photos – Christmas at Boulder Mountain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital@1&family=Montserrat:wght@500;600&display=swap">
+<style>
+:root{--bg:#2a0a10;--panel:#3a1118;--ink:#f7eee2;--dim:#d6c3a8;--gold:#e2c27c;--line:#6b3a2a;--ok:#4caf7a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0,#5a1420,var(--bg) 70%) fixed;color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+h1{font:italic 400 clamp(28px,5vw,44px)/1.1 Lora,serif;margin:0;text-align:center}
+.k{color:var(--gold);letter-spacing:.3em;font-weight:600;font-size:13px;text-align:center;margin:6px 0 18px}
+button,input,a.btn{font:inherit;color:inherit;border-radius:12px;min-height:44px}
+button,a.btn{cursor:pointer;border:1px solid var(--line);background:var(--panel);padding:0 16px;display:inline-flex;align-items:center;text-decoration:none}
+button.gold{background:var(--gold);color:#2a0a10;border-color:var(--gold);font-weight:600}
+button[aria-pressed=true]{background:var(--gold);color:#2a0a10;border-color:var(--gold)}
+input{font-size:16px;background:#1d0609;border:1px solid var(--line);padding:0 12px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-bottom:16px}
+#count{color:var(--dim);width:100%;text-align:center}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card a.ph{display:block;background:#1d0609;aspect-ratio:1/1}
+.card img{width:100%;height:100%;object-fit:contain;display:block}
+.card .t{padding:10px 12px;display:grid;gap:2px}
+.card .e{font-weight:600;overflow-wrap:anywhere}
+.card .d{color:var(--dim);font-size:14px}
+.tag{font-size:12px;border-radius:999px;padding:1px 8px;justify-self:start;border:1px solid var(--line)}
+.tag.ok{border-color:var(--ok);color:#9fe0b9}
+#msg{text-align:center;color:var(--dim);margin:20px 0}
+#login{max-width:420px;margin:30px auto;display:grid;gap:10px;text-align:center}
+textarea{width:100%;min-height:80px;margin-top:14px;background:#1d0609;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:14px/1.5 ui-monospace,Menlo,monospace}
+@media print{body{background:#fff;color:#000}.bar,#login,textarea{display:none}.card{border-color:#ccc;break-inside:avoid;background:#fff}.card .d{color:#444}}
+</style>
+</head>
+<body>
+<main>
+<h1>Christmas at Boulder Mountain</h1>
+<div class="k">GUEST PHOTOS</div>
+
+<form id="login" hidden>
+  <p>Enter the staff key to see the guest list.</p>
+  <input type="password" id="key" placeholder="Staff key" autocomplete="off" aria-label="Staff key">
+  <button class="gold" type="submit">Show guests</button>
+  <div id="lmsg" style="color:var(--dim)"></div>
+</form>
+
+<div id="app" hidden>
+  <div class="bar">
+    <button id="fToday" aria-pressed="true">Today</button>
+    <button id="fAll" aria-pressed="false">All</button>
+    <button id="copy">Copy email list</button>
+    <a class="btn" href="/">Back to booth</a>
+    <span id="count"></span>
+  </div>
+  <div id="grid"></div>
+  <div id="msg"></div>
+  <textarea id="out" readonly aria-label="Email list"></textarea>
+</div>
+</main>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const phx = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Phoenix', year: 'numeric', month: '2-digit', day: '2-digit' });
+const tfmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Phoenix', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+let key = '', rows = [], today = true;
+try { key = localStorage.getItem('cabm-booth-key') || ''; } catch (e) {}
+
+async function load() {
+  $('msg').textContent = 'Loading…';
+  const r = await fetch('/.netlify/functions/guests?format=json', { headers: { 'x-booth-key': key }, cache: 'no-store' });
+  if (r.status === 401) { showLogin('That key didn’t work. Try again.'); return; }
+  if (!r.ok) { $('msg').textContent = 'Couldn’t load the list right now. Try again in a minute.'; return; }
+  rows = (await r.json()).sort((a, b) => b.at.localeCompare(a.at));
+  try { localStorage.setItem('cabm-booth-key', key); } catch (e) {}
+  $('login').hidden = true; $('app').hidden = false; render();
+}
+function showLogin(m) { $('app').hidden = true; $('login').hidden = false; $('lmsg').textContent = m || ''; $('key').focus(); }
+function render() {
+  const d0 = phx.format(new Date());
+  const list = today ? rows.filter((r) => phx.format(new Date(r.at)) === d0) : rows;
+  $('fToday').setAttribute('aria-pressed', today); $('fAll').setAttribute('aria-pressed', !today);
+  const people = new Set(list.map((r) => r.email.toLowerCase()));
+  $('count').textContent = `${list.length} photo${list.length === 1 ? '' : 's'} · ${people.size} email${people.size === 1 ? '' : 's'}`;
+  $('grid').innerHTML = list.map((r) => `<div class="card">
+      <a class="ph" href="${esc(r.photoUrl)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(r.photoUrl)}" alt="Photo sent to ${esc(r.email)}"></a>
+      <div class="t"><span class="e">${esc(r.email)}</span><span class="d">${esc(tfmt.format(new Date(r.at)))}</span>
+      <span class="tag ${r.sent ? 'ok' : ''}">${r.sent ? 'Email sent' : 'Not sent'}</span></div></div>`).join('');
+  $('msg').textContent = list.length ? '' : (today ? 'No photos yet today. Tap “All” to see earlier ones.' : 'No guests yet.');
+  $('out').value = list.map((r) => `${r.email}\t${tfmt.format(new Date(r.at))}\t${r.photoUrl}`).join('\n');
+}
+$('login').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value.trim(); $('key').value = ''; if (key) load(); });
+$('fToday').onclick = () => { today = true; render(); };
+$('fAll').onclick = () => { today = false; render(); };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('out').value); $('copy').textContent = 'Copied ✓'; }
+  catch (e) { $('out').select(); $('copy').textContent = 'Select the text below'; }
+  setTimeout(() => $('copy').textContent = 'Copy email list', 2500);
+};
+key ? load() : showLogin();
+}
+</script>
+</body>
+</html>
